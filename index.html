@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desktop Live-Ansicht</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* --- LOBBY-ANSICHT --- */
+    .lobby {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 48px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    h1 { font-size: 1.6rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus { border-color: var(--primary); }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--muted);
+    }
+
+    .status-badge.live {
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .status-badge.live .dot {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 500px) {
+      .btn-group { grid-template-columns: 1fr; }
+    }
+
+    button {
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-success { background: #16a34a; }
+    .btn-success:hover { background: #15803d; }
+
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: var(--danger-hover); }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #475569; }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* --- ZUSCHAUER-FENSTER (POPUP) --- */
+    .viewer-container {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .viewer-topbar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+
+    .viewer-topbar button {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 999px;
+    }
+
+    #remoteVideo {
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      /* Garantiert rein passives Zusehen */
+      pointer-events: none;
+    }
+
+    .viewer-message {
+      position: fixed;
+      color: var(--muted);
+      font-size: 1rem;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- HAUPTSEITE (LOBBY) -->
+  <div id="lobbyView" class="lobby hidden">
+    <div>
+      <h1>Desktop Live-Ansicht</h1>
+      <p class="subtitle">Passives Screen-Sharing direkt über den Browser.</p>
+    </div>
+
+    <div class="card">
+      <label for="roomInput">Raum-Code</label>
+      <input type="text" id="roomInput" value="raum-1" placeholder="z. B. mein-raum" autocomplete="off" />
+      <div id="roomStatus" class="status-badge">
+        <span class="dot"></span>
+        <span id="roomStatusText">Verbinde mit Firebase…</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Aktion wählen</label>
+      <div class="btn-group">
+        <button id="openViewerBtn" class="btn-primary">Desktop ansehen (Fenster)</button>
+        <button id="shareBtn" class="btn-success">Meinen Bildschirm teilen</button>
+      </div>
+      <button id="stopShareBtn" class="btn-danger hidden">Freigabe beenden</button>
+      <p id="hostInfo" class="hint">
+        Gegenüber klickt auf «Meinen Bildschirm teilen». Danach öffnest du mit «Desktop ansehen» das passive Zuschauer-Fenster.
+      </p>
+    </div>
+  </div>
+
+  <!-- ZUSCHAUER-FENSTER (NEUES FENSTER) -->
+  <div id="viewerView" class="viewer-container hidden">
+    <div class="viewer-topbar">
+      <span id="viewerStatus">Verbinde…</span>
+      <button id="unmuteBtn" class="btn-secondary hidden">Ton an</button>
+      <button id="fullscreenBtn" class="btn-secondary">Vollbild</button>
+    </div>
+    <div id="viewerMessage" class="viewer-message">Warte auf Bildschirmfreigabe…</div>
+    <video id="remoteVideo" autoplay playsinline muted></video>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, updateDoc, addDoc,
+      collection, onSnapshot, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // =====================================================
+    // 1. HIER DEINE FIREBASE-KONFIGURATION EINTRAGEN
+    // =====================================================
+    const firebaseConfig = {
+      apiKey: "DEIN_API_KEY",
+      authDomain: "DEIN_PROJEKT.firebaseapp.com",
+      projectId: "DEIN_PROJEKT_ID",
+      storageBucket: "DEIN_PROJEKT.appspot.com",
+      messagingSenderId: "DEINE_SENDER_ID",
+      appId: "DEINE_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
+      ]
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode");
+    const roomParam = params.get("room");
+
+    // Helper: Raum-Name bereinigen
+    const sanitizeRoom = (val) =>
+      (val || "raum-1").trim().toLowerCase().replace(/[^a-z0-9-_]/g, "") || "raum-1";
+
+    // =====================================================
+    // MODUS A: ZUSCHAUER-FENSTER (REIN PASSIV)
+    // =====================================================
+    if (mode === "viewer") {
+      const roomId = sanitizeRoom(roomParam);
+      document.title = `Live-Ansicht: ${roomId}`;
+      document.getElementById("viewerView").classList.remove("hidden");
+
+      const videoEl = document.getElementById("remoteVideo");
+      const statusEl = document.getElementById("viewerStatus");
+      const msgEl = document.getElementById("viewerMessage");
+      const unmuteBtn = document.getElementById("unmuteBtn");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+      let pc = null;
+      let currentSessionId = null;
+      let unsubConn = null;
+      let unsubHostIce = null;
+
+      unmuteBtn.addEventListener("click", () => {
+        videoEl.muted = !videoEl.muted;
+        unmuteBtn.textContent = videoEl.muted ? "Ton an" : "Ton aus";
+      });
+
+      fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      function cleanupConnection() {
+        if (unsubConn) { unsubConn(); unsubConn = null; }
+        if (unsubHostIce) { unsubHostIce(); unsubHostIce = null; }
+        if (pc) { pc.close(); pc = null; }
+        videoEl.srcObject = null;
+        unmuteBtn.classList.add("hidden");
+      }
+
+      async function connectToSession(sessionId) {
+        cleanupConnection();
+        currentSessionId = sessionId;
+        statusEl.textContent = "Verbindung wird aufgebaut…";
+        msgEl.textContent = "Verbindung wird hergestellt…";
+        msgEl.classList.remove("hidden");
+
+        pc = new RTCPeerConnection(rtcConfig);
+        const remoteStream = new MediaStream();
+        videoEl.srcObject = remoteStream;
+
+        // Explizit nur Empfangen (passiv)
+        pc.addTransceiver("video", { direction: "recvonly" });
+        pc.addTransceiver("audio", { direction: "recvonly" });
+
+        pc.ontrack = (event) => {
+          remoteStream.addTrack(event.track);
+          videoEl.play().catch(() => {});
+          msgEl.classList.add("hidden");
+          statusEl.textContent = `● Live (${roomId}) – Nur Ansicht`;
+          if (event.track.kind === "audio") {
+            unmuteBtn.classList.remove("hidden");
+          }
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (pc && ["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+            statusEl.textContent = "Verbindung getrennt";
+            msgEl.textContent = "Verbindung wurde unterbrochen.";
+            msgEl.classList.remove("hidden");
+          }
+        };
+
+        const connectionsCol = collection(db, "screen_rooms", roomId, "connections");
+        const connDocRef = doc(connectionsCol);
+        const viewerCandidatesCol = collection(connDocRef, "viewerCandidates");
+        const hostCandidatesCol = collection(connDocRef, "hostCandidates");
+
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(viewerCandidatesCol, event.candidate.toJSON()).catch(() => {});
+          }
+        };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        await setDoc(connDocRef, {
+          sessionId,
+          offer: { type: offer.type, sdp: offer.sdp },
+          createdAt: serverTimestamp()
+        });
+
+        const pendingIce = [];
+
+        // Auf Antwort (Answer) des Gegenübers warten
+        unsubConn = onSnapshot(connDocRef, async (snap) => {
+          const data = snap.data();
+          if (pc && !pc.currentRemoteDescription && data?.answer) {
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            while (pendingIce.length > 0) {
+              await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
+            }
+          }
+        });
+
+        // ICE-Kandidaten des Gegenübers empfangen
+        unsubHostIce = onSnapshot(hostCandidatesCol, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              const candidate = change.doc.data();
+              if (pc && pc.remoteDescription) {
+                pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
+              } else {
+                pendingIce.push(candidate);
+              }
+            }
+          });
+        });
+      }
+
+      // Raum-Status beobachten (verbindet automatisch, sobald Gegenüber teilt)
+      const roomRef = doc(db, "screen_rooms", roomId);
+      onSnapshot(roomRef, (snap) => {
+        const data = snap.data();
+        if (data?.active && data?.sessionId) {
+          if (data.sessionId !== currentSessionId) {
+            connectToSession(data.sessionId);
+          }
+        } else {
+          currentSessionId = null;
+          cleanupConnection();
+          statusEl.textContent = `Offline (${roomId})`;
+          msgEl.textContent = "Keine aktive Bildschirmfreigabe in diesem Raum. Warte auf Gegenüber…";
+          msgEl.classList.remove("hidden");
+        }
+      });
+
+      window.addEventListener("beforeunload", cleanupConnection);
+
+    // =====================================================
+    // MODUS B: LOBBY (TEILEN ODER FENSTER ÖFFNEN)
+    // =====================================================
+    } else {
+      document.getElementById("lobbyView").classList.remove("hidden");
+
+      const roomInput = document.getElementById("roomInput");
+      const roomStatus = document.getElementById("roomStatus");
+      const roomStatusText = document.getElementById("roomStatusText");
+      const openViewerBtn = document.getElementById("openViewerBtn");
+      const shareBtn = document.getElementById("shareBtn");
+      const stopShareBtn = document.getElementById("stopShareBtn");
+      const hostInfo = document.getElementById("hostInfo");
+
+      let unsubRoomStatus = null;
+      let unsubConnections = null;
+      let localStream = null;
+      let activeRoomId = null;
+      const peerConnections = new Map();
+      const iceUnsubs = [];
+
+      // Raum-Status live überwachen
+      function watchRoom(roomId) {
+        if (unsubRoomStatus) unsubRoomStatus();
+        const roomRef = doc(db, "screen_rooms", roomId);
+        unsubRoomStatus = onSnapshot(roomRef, (snap) => {
+          const data = snap.data();
+          if (data?.active) {
+            roomStatus.classList.add("live");
+            roomStatusText.textContent = `Bildschirm in «${roomId}» wird gerade geteilt`;
+          } else {
+            roomStatus.classList.remove("live");
+            roomStatusText.textContent = `Raum «${roomId}» ist aktuell offline`;
+          }
+        }, () => {
+          roomStatusText.textContent = "Firebase-Verbindung fehlgeschlagen (Config/Regeln prüfen)";
+        });
+      }
+
+      watchRoom(sanitizeRoom(roomInput.value));
+      roomInput.addEventListener("input", () => watchRoom(sanitizeRoom(roomInput.value)));
+
+      // KNOPF: Neues Fenster für die passive Desktop-Ansicht öffnen
+      openViewerBtn.addEventListener("click", () => {
+        const roomId = sanitizeRoom(roomInput.value);
+        const url = `${window.location.origin}${window.location.pathname}?mode=viewer&room=${encodeURIComponent(roomId)}`;
+        window.open(
+          url,
+          `DesktopViewer_${roomId}`,
+          "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes"
+        );
+      });
+
+      // KNOPF: Eigenen Bildschirm teilen (für das Gegenüber)
+      shareBtn.addEventListener("click", async () => {
+        const roomId = sanitizeRoom(roomInput.value);
+        try {
+          localStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: { ideal: 30, max: 60 } },
+            audio: true
+          });
+        } catch (err) {
+          return; // Abgebrochen durch Benutzer
+        }
+
+        activeRoomId = roomId;
+        const sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+        // UI aktualisieren
+        roomInput.disabled = true;
+        shareBtn.classList.add("hidden");
+        stopShareBtn.classList.remove("hidden");
+        hostInfo.textContent = `Du teilst gerade deinen Bildschirm im Raum «${roomId}». Das Gegenüber kann jetzt zusehen.`;
+
+        // Wenn der Benutzer über die Browser-Leiste auf «Freigabe beenden» klickt
+        localStream.getVideoTracks()[0].onended = () => stopSharing();
+
+        const roomRef = doc(db, "screen_rooms", roomId);
+        await setDoc(roomRef, {
+          active: true,
+          sessionId,
+          updatedAt: serverTimestamp()
+        });
+
+        // Auf eingehende Zuschauer-Verbindungen warten
+        const connQuery = query(
+          collection(db, "screen_rooms", roomId, "connections"),
+          where("sessionId", "==", sessionId)
+        );
+
+        unsubConnections = onSnapshot(connQuery, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              handleNewViewer(change.doc.ref, change.doc.data());
+            }
+          });
+        });
+      });
+
+      async function handleNewViewer(connDocRef, data) {
+        if (!localStream || !data?.offer || peerConnections.has(connDocRef.id)) return;
+
+        const pc = new RTCPeerConnection(rtcConfig);
+        peerConnections.set(connDocRef.id, pc);
+
+        const hostCandidatesCol = collection(connDocRef, "hostCandidates");
+        const viewerCandidatesCol = collection(connDocRef, "viewerCandidates");
+
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(hostCandidatesCol, event.candidate.toJSON()).catch(() => {});
+          }
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+
+        // Bildschirm-Tracks an den Zuschauer senden
+        localStream.getTracks().forEach((track) => {
+          pc.addTrack(track, localStream);
+        });
+
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        await updateDoc(connDocRef, {
+          answer: { type: answer.type, sdp: answer.sdp }
+        });
+
+        // ICE-Kandidaten des Zuschauers einlesen
+        const unsubIce = onSnapshot(viewerCandidatesCol, (snap) => {
+          snap.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
+            }
+          });
+        });
+        iceUnsubs.push(unsubIce);
+      }
+
+      async function stopSharing() {
+        if (unsubConnections) { unsubConnections(); unsubConnections = null; }
+        iceUnsubs.forEach((fn) => fn());
+        iceUnsubs.length = 0;
+
+        peerConnections.forEach((pc) => pc.close());
+        peerConnections.clear();
+
+        if (localStream) {
+          localStream.getTracks().forEach((t) => t.stop());
+          localStream = null;
+        }
+
+        if (activeRoomId) {
+          const roomRef = doc(db, "screen_rooms", activeRoomId);
+          await setDoc(roomRef, { active: false, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+          activeRoomId = null;
+        }
+
+        roomInput.disabled = false;
+        shareBtn.classList.remove("hidden");
+        stopShareBtn.classList.add("hidden");
+        hostInfo.textContent = "Freigabe beendet.";
+      }
+
+      stopShareBtn.addEventListener("click", stopSharing);
+      window.addEventListener("beforeunload", () => {
+        if (activeRoomId) {
+          setDoc(doc(db, "screen_rooms", activeRoomId), { active: false }, { merge: true });
+        }
+      });
+    }
+  </script>
+</body>
+</html>
