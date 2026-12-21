@@ -468,4 +468,773 @@
     }
 
     .viewer-placeholder p {
-      font-size:
+      font-size: 0.9rem;
+      color: var(--muted);
+      max-width: 380px;
+      line-height: 1.45;
+    }
+
+    /* Toast-Benachrichtigung */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden { display: none !important; }
+    svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .hud-btn svg { width: 15px; height: 15px; }
+  </style>
+</head>
+<body>
+
+  <div id="ambientBg" class="bg-ambient"></div>
+  <div id="ambientGrid" class="bg-grid"></div>
+
+  <!-- ================================================= -->
+  <!-- HAUPTSEITE (LOBBY & FREUND-EINLADUNG)             -->
+  <!-- ================================================= -->
+  <div id="lobbyView" class="shell hidden">
+    <div class="brand-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8"/>
+            <path d="M12 17v4"/>
+            <circle cx="12" cy="10" r="2.2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>LiveDesk</h1>
+          <p>Passiver Desktop-Stream im Browser</p>
+        </div>
+      </div>
+      <span class="pill-tag">Nur Ansicht</span>
+    </div>
+
+    <!-- NORMALE LOBBY -->
+    <div id="standardLobby" class="actions-stack">
+      <div class="card">
+        <div class="section-label">
+          <span>Raum-Code</span>
+          <span style="font-weight: 500; text-transform: none; letter-spacing: 0;">Beide nutzen denselben Code</span>
+        </div>
+
+        <div class="input-row">
+          <input type="text" id="roomInput" value="kumpel-desk" placeholder="z. B. kumpel-desk" autocomplete="off" />
+          <button id="randomRoomBtn" class="btn-ghost btn-icon-only" title="Zufälligen Raum erstellen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+              <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+              <line x1="4" y1="4" x2="9" y2="9"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="roomStatus" class="status-bar">
+          <div class="status-left">
+            <span class="pulse-dot"></span>
+            <span id="roomStatusText">Verbinde mit Firebase…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label"><span>Steuerung</span></div>
+
+        <div class="actions-stack">
+          <button id="openViewerBtn" class="btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            Desktop ansehen (Neues Fenster)
+          </button>
+
+          <div class="actions-split">
+            <button id="copyInviteBtn" class="btn-ghost">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              Link für Freund kopieren
+            </button>
+
+            <button id="shareBtn" class="btn-success">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <path d="m12 8 3 3-3 3"/><path d="M9 11h6"/>
+                <path d="M8 21h8"/><path d="M12 17v4"/>
+              </svg>
+              Selbst teilen
+            </button>
+          </div>
+
+          <button id="stopShareBtn" class="btn-danger hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+            </svg>
+            Bildschirmfreigabe beenden
+          </button>
+        </div>
+
+        <p id="hostInfo" class="hint-text">
+          Schicke deinem Freund den kopierten Link. Sobald er seinen Bildschirm freigibt, springt der Status oben auf Grün und du kannst im eigenen Fenster zuschauen.
+        </p>
+      </div>
+    </div>
+
+    <!-- VEREINFACHTE FREUND-ANSICHT (?share=1) -->
+    <div id="friendLobby" class="card hidden">
+      <div class="invite-hero">
+        <span class="room-chip">Raum: <strong id="friendRoomLabel">kumpel-desk</strong></span>
+        <h2>Dein Kollege möchte zusehen</h2>
+        <p class="hint-text">
+          Klicke auf den Knopf und wähle deinen Bildschirm aus. Er kann nur passiv zuschauen – keine Maus, keine Tastatur, kein Zugriff.
+        </p>
+      </div>
+
+      <button id="friendShareBtn" class="btn-success" style="padding: 16px; font-size: 1rem;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <path d="M8 21h8"/><path d="M12 17v4"/>
+        </svg>
+        Meinen Bildschirm jetzt teilen
+      </button>
+
+      <button id="friendStopBtn" class="btn-danger hidden" style="padding: 16px; font-size: 1rem;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="6" width="12" height="12" rx="2"/>
+        </svg>
+        Übertragung beenden
+      </button>
+
+      <div id="friendStatus" class="status-bar hidden">
+        <div class="status-left">
+          <span class="pulse-dot"></span>
+          <span id="friendStatusText">Du überträgst live</span>
+        </div>
+      </div>
+
+      <button id="switchToFullBtn" class="text-link">Zur kompletten Steuerung wechseln</button>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- ZUSCHAUER-FENSTER (REIN PASSIVES POPUP)           -->
+  <!-- ================================================= -->
+  <div id="viewerView" class="viewer-stage hidden">
+    <div id="viewerHud" class="viewer-hud">
+      <div class="hud-status">
+        <span id="hudDot" class="pulse-dot"></span>
+        <span id="viewerStatus">Verbinde…</span>
+      </div>
+      <span id="hudMeta" class="hud-meta hidden">00:00</span>
+
+      <button id="unmuteBtn" class="hud-btn hidden" title="Ton umschalten">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+        <span>Ton an</span>
+      </button>
+
+      <button id="snapBtn" class="hud-btn hidden" title="Screenshot vom Desktop speichern">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+          <circle cx="12" cy="13" r="3"/>
+        </svg>
+        <span>Snap</span>
+      </button>
+
+      <button id="pipBtn" class="hud-btn hidden" title="Als kleines schwebendes Fenster anzeigen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <rect x="12" y="11" width="8" height="6" rx="1"/>
+        </svg>
+        <span>Mini</span>
+      </button>
+
+      <button id="fitBtn" class="hud-btn hidden" title="Einpassen / Ausfüllen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>
+        </svg>
+        <span>Zoom</span>
+      </button>
+
+      <button id="fullscreenBtn" class="hud-btn" title="Vollbild">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+        </svg>
+        <span>Vollbild</span>
+      </button>
+    </div>
+
+    <div id="viewerPlaceholder" class="viewer-placeholder">
+      <div class="spinner"></div>
+      <h2 id="placeholderTitle">Warte auf Signal…</h2>
+      <p id="placeholderSub">Sobald dein Freund seine Freigabe startet, erscheint sein Desktop hier automatisch.</p>
+    </div>
+
+    <video id="remoteVideo" autoplay playsinline muted></video>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, updateDoc, addDoc,
+      collection, onSnapshot, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCERmHw_dSZDuSq4Xd8HlVFYhTiclQZUjo",
+      authDomain: "shareit-66dbf.firebaseapp.com",
+      projectId: "shareit-66dbf",
+      storageBucket: "shareit-66dbf.firebasestorage.app",
+      messagingSenderId: "170648599617",
+      appId: "1:170648599617:web:846c193ef25b495dae5ac0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
+      ]
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode");
+    const roomParam = params.get("room");
+    const isShareInvite = params.get("share") === "1";
+
+    const sanitizeRoom = (val) =>
+      (val || "kumpel-desk").trim().toLowerCase().replace(/[^a-z0-9-_]/g, "") || "kumpel-desk";
+
+    // Toast-Hilfsfunktion
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    // =====================================================
+    // MODUS A: ZUSCHAUER-FENSTER (REIN PASSIV)
+    // =====================================================
+    if (mode === "viewer") {
+      document.getElementById("ambientBg").classList.add("hidden");
+      document.getElementById("ambientGrid").classList.add("hidden");
+      document.getElementById("viewerView").classList.remove("hidden");
+
+      const roomId = sanitizeRoom(roomParam);
+      document.title = `LIVE • ${roomId} – LiveDesk`;
+
+      const videoEl = document.getElementById("remoteVideo");
+      const viewerHud = document.getElementById("viewerHud");
+      const hudDot = document.getElementById("hudDot");
+      const statusEl = document.getElementById("viewerStatus");
+      const hudMeta = document.getElementById("hudMeta");
+      const placeholder = document.getElementById("viewerPlaceholder");
+      const placeholderTitle = document.getElementById("placeholderTitle");
+      const placeholderSub = document.getElementById("placeholderSub");
+
+      const unmuteBtn = document.getElementById("unmuteBtn");
+      const snapBtn = document.getElementById("snapBtn");
+      const pipBtn = document.getElementById("pipBtn");
+      const fitBtn = document.getElementById("fitBtn");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+      let pc = null;
+      let currentSessionId = null;
+      let unsubConn = null;
+      let unsubHostIce = null;
+      let liveSeconds = 0;
+      let liveTimer = null;
+      let isLive = false;
+
+      // Auto-Hide für die Steuerleiste
+      let hudHideTimer = null;
+      function wakeHud() {
+        viewerHud.classList.remove("autohide");
+        clearTimeout(hudHideTimer);
+        if (isLive) {
+          hudHideTimer = setTimeout(() => viewerHud.classList.add("autohide"), 2500);
+        }
+      }
+      window.addEventListener("mousemove", wakeHud);
+      window.addEventListener("touchstart", wakeHud);
+      viewerHud.addEventListener("mouseenter", () => clearTimeout(hudHideTimer));
+      viewerHud.addEventListener("mouseleave", wakeHud);
+
+      function updateMetaDisplay() {
+        const mins = String(Math.floor(liveSeconds / 60)).padStart(2, "0");
+        const secs = String(liveSeconds % 60).padStart(2, "0");
+        const res = videoEl.videoWidth && videoEl.videoHeight
+          ? `${videoEl.videoWidth}×${videoEl.videoHeight} • `
+          : "";
+        hudMeta.textContent = `${res}${mins}:${secs}`;
+      }
+
+      videoEl.addEventListener("resize", updateMetaDisplay);
+      videoEl.addEventListener("loadedmetadata", updateMetaDisplay);
+
+      // Ton an/aus
+      unmuteBtn.addEventListener("click", () => {
+        videoEl.muted = !videoEl.muted;
+        unmuteBtn.querySelector("span").textContent = videoEl.muted ? "Ton an" : "Ton aus";
+        unmuteBtn.classList.toggle("active", !videoEl.muted);
+      });
+
+      // Screenshot-Button
+      snapBtn.addEventListener("click", () => {
+        if (!videoEl.videoWidth) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = videoEl.videoWidth;
+        canvas.height = videoEl.videoHeight;
+        canvas.getContext("2d").drawImage(videoEl, 0, 0);
+        const link = document.createElement("a");
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        link.download = `livedesk-${roomId}-${stamp}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("Screenshot gespeichert");
+      });
+
+      // Picture-in-Picture (Mini-Fenster)
+      pipBtn.addEventListener("click", async () => {
+        try {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else {
+            await videoEl.requestPictureInPicture();
+          }
+        } catch {
+          showToast("Mini-Fenster wird hier nicht unterstützt");
+        }
+      });
+
+      // Zoom / Einpassen umschalten
+      fitBtn.addEventListener("click", () => {
+        const isCover = videoEl.classList.toggle("cover-mode");
+        fitBtn.classList.toggle("active", isCover);
+        fitBtn.querySelector("span").textContent = isCover ? "Original" : "Zoom";
+      });
+
+      // Vollbild
+      fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      function setLiveUi(live) {
+        isLive = live;
+        if (live) {
+          hudDot.style.background = "#10b981";
+          hudDot.style.boxShadow = "0 0 10px #10b981";
+          statusEl.textContent = `LIVE • ${roomId}`;
+          placeholder.classList.add("hidden");
+          hudMeta.classList.remove("hidden");
+          snapBtn.classList.remove("hidden");
+          fitBtn.classList.remove("hidden");
+          if ("pictureInPictureEnabled" in document && document.pictureInPictureEnabled) {
+            pipBtn.classList.remove("hidden");
+          }
+          liveSeconds = 0;
+          clearInterval(liveTimer);
+          updateMetaDisplay();
+          liveTimer = setInterval(() => {
+            liveSeconds++;
+            updateMetaDisplay();
+          }, 1000);
+          wakeHud();
+        } else {
+          hudDot.style.background = "#64748b";
+          hudDot.style.boxShadow = "none";
+          clearInterval(liveTimer);
+          hudMeta.classList.add("hidden");
+          snapBtn.classList.add("hidden");
+          pipBtn.classList.add("hidden");
+          fitBtn.classList.add("hidden");
+          unmuteBtn.classList.add("hidden");
+          placeholder.classList.remove("hidden");
+          viewerHud.classList.remove("autohide");
+        }
+      }
+
+      function cleanupConnection() {
+        if (unsubConn) { unsubConn(); unsubConn = null; }
+        if (unsubHostIce) { unsubHostIce(); unsubHostIce = null; }
+        if (pc) { pc.close(); pc = null; }
+        videoEl.srcObject = null;
+        setLiveUi(false);
+      }
+
+      async function connectToSession(sessionId) {
+        cleanupConnection();
+        currentSessionId = sessionId;
+        statusEl.textContent = "Verbinde…";
+        placeholderTitle.textContent = "Verbindung wird aufgebaut…";
+        placeholderSub.textContent = "Stelle direkten Peer-to-Peer-Stream her.";
+
+        pc = new RTCPeerConnection(rtcConfig);
+        const remoteStream = new MediaStream();
+        videoEl.srcObject = remoteStream;
+
+        pc.addTransceiver("video", { direction: "recvonly" });
+        pc.addTransceiver("audio", { direction: "recvonly" });
+
+        pc.ontrack = (event) => {
+          remoteStream.addTrack(event.track);
+          videoEl.play().catch(() => {});
+          if (event.track.kind === "video") {
+            setLiveUi(true);
+          }
+          if (event.track.kind === "audio") {
+            unmuteBtn.classList.remove("hidden");
+          }
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (pc && ["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+            setLiveUi(false);
+            statusEl.textContent = "Getrennt";
+            placeholderTitle.textContent = "Verbindung unterbrochen";
+            placeholderSub.textContent = "Warte darauf, dass dein Freund erneut teilt…";
+          }
+        };
+
+        const connectionsCol = collection(db, "screen_rooms", roomId, "connections");
+        const connDocRef = doc(connectionsCol);
+        const viewerCandidatesCol = collection(connDocRef, "viewerCandidates");
+        const hostCandidatesCol = collection(connDocRef, "hostCandidates");
+
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(viewerCandidatesCol, event.candidate.toJSON()).catch(() => {});
+          }
+        };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        await setDoc(connDocRef, {
+          sessionId,
+          offer: { type: offer.type, sdp: offer.sdp },
+          createdAt: serverTimestamp()
+        });
+
+        const pendingIce = [];
+        let answerApplied = false;
+
+        unsubConn = onSnapshot(connDocRef, async (snap) => {
+          const data = snap.data();
+          if (pc && !answerApplied && data?.answer) {
+            answerApplied = true;
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            while (pendingIce.length > 0) {
+              await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
+            }
+          }
+        });
+
+        unsubHostIce = onSnapshot(hostCandidatesCol, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              const candidate = change.doc.data();
+              if (pc && pc.remoteDescription) {
+                pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
+              } else {
+                pendingIce.push(candidate);
+              }
+            }
+          });
+        });
+      }
+
+      const roomRef = doc(db, "screen_rooms", roomId);
+      onSnapshot(roomRef, (snap) => {
+        const data = snap.data();
+        if (data?.active && data?.sessionId) {
+          if (data.sessionId !== currentSessionId) {
+            connectToSession(data.sessionId);
+          }
+        } else {
+          currentSessionId = null;
+          cleanupConnection();
+          statusEl.textContent = `Offline • ${roomId}`;
+          placeholderTitle.textContent = "Noch kein Stream aktiv";
+          placeholderSub.textContent = `Sobald im Raum «${roomId}» ein Bildschirm geteilt wird, startet die Live-Ansicht automatisch.`;
+        }
+      });
+
+      window.addEventListener("beforeunload", cleanupConnection);
+
+    // =====================================================
+    // MODUS B: LOBBY & FREUND-ANSICHT
+    // =====================================================
+    } else {
+      document.getElementById("lobbyView").classList.remove("hidden");
+
+      const standardLobby = document.getElementById("standardLobby");
+      const friendLobby = document.getElementById("friendLobby");
+      const friendRoomLabel = document.getElementById("friendRoomLabel");
+      const friendShareBtn = document.getElementById("friendShareBtn");
+      const friendStopBtn = document.getElementById("friendStopBtn");
+      const friendStatus = document.getElementById("friendStatus");
+      const switchToFullBtn = document.getElementById("switchToFullBtn");
+
+      const roomInput = document.getElementById("roomInput");
+      const randomRoomBtn = document.getElementById("randomRoomBtn");
+      const roomStatus = document.getElementById("roomStatus");
+      const roomStatusText = document.getElementById("roomStatusText");
+      const openViewerBtn = document.getElementById("openViewerBtn");
+      const copyInviteBtn = document.getElementById("copyInviteBtn");
+      const shareBtn = document.getElementById("shareBtn");
+      const stopShareBtn = document.getElementById("stopShareBtn");
+      const hostInfo = document.getElementById("hostInfo");
+
+      if (roomParam) {
+        roomInput.value = sanitizeRoom(roomParam);
+      }
+
+      if (isShareInvite) {
+        standardLobby.classList.add("hidden");
+        friendLobby.classList.remove("hidden");
+        friendRoomLabel.textContent = sanitizeRoom(roomInput.value);
+      }
+
+      switchToFullBtn.addEventListener("click", () => {
+        friendLobby.classList.add("hidden");
+        standardLobby.classList.remove("hidden");
+      });
+
+      let unsubRoomStatus = null;
+      let unsubConnections = null;
+      let localStream = null;
+      let activeRoomId = null;
+      const peerConnections = new Map();
+      const iceUnsubs = [];
+
+      function watchRoom(roomId) {
+        if (unsubRoomStatus) unsubRoomStatus();
+        const roomRef = doc(db, "screen_rooms", roomId);
+        unsubRoomStatus = onSnapshot(roomRef, (snap) => {
+          const data = snap.data();
+          if (data?.active) {
+            roomStatus.classList.add("live");
+            roomStatusText.textContent = `Live! «${roomId}» sendet gerade`;
+          } else {
+            roomStatus.classList.remove("live");
+            roomStatusText.textContent = `Raum «${roomId}» wartet auf Signal`;
+          }
+        }, () => {
+          roomStatus.classList.remove("live");
+          roomStatusText.textContent = "Firebase-Verbindung fehlgeschlagen (Regeln prüfen)";
+        });
+      }
+
+      watchRoom(sanitizeRoom(roomInput.value));
+      roomInput.addEventListener("input", () => watchRoom(sanitizeRoom(roomInput.value)));
+
+      // Zufälligen Raum-Code würfeln
+      randomRoomBtn.addEventListener("click", () => {
+        const words = ["fuchs", "radar", "desk", "eagle", "pixel", "turbo", "blick"];
+        const w = words[Math.floor(Math.random() * words.length)];
+        const num = Math.floor(100 + Math.random() * 900);
+        roomInput.value = `${w}-${num}`;
+        watchRoom(sanitizeRoom(roomInput.value));
+        showToast(`Neuer Raum: ${roomInput.value}`);
+      });
+
+      // Direktlink für den Freund kopieren
+      copyInviteBtn.addEventListener("click", async () => {
+        const roomId = sanitizeRoom(roomInput.value);
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&share=1`;
+        try {
+          await navigator.clipboard.writeText(inviteUrl);
+          showToast("Einladungs-Link für deinen Freund kopiert!");
+        } catch {
+          prompt("Link kopieren und an deinen Freund senden:", inviteUrl);
+        }
+      });
+
+      // Zuschauer-Fenster öffnen
+      openViewerBtn.addEventListener("click", () => {
+        const roomId = sanitizeRoom(roomInput.value);
+        const url = `${window.location.origin}${window.location.pathname}?mode=viewer&room=${encodeURIComponent(roomId)}`;
+        const popup = window.open(
+          url,
+          `LiveDesk_${roomId}`,
+          "width=1280,height=740,menubar=no,toolbar=no,location=no,status=no,resizable=yes"
+        );
+        if (!popup) {
+          showToast("Bitte Popups für diese Seite erlauben");
+        }
+      });
+
+      // Bildschirmfreigabe starten (für Lobby & Freund-Ansicht)
+      async function startSharing() {
+        const roomId = sanitizeRoom(roomInput.value);
+        try {
+          localStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: { ideal: 30, max: 60 } },
+            audio: true
+          });
+        } catch {
+          return;
+        }
+
+        activeRoomId = roomId;
+        const sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+        // UI auf LIVE schalten
+        roomInput.disabled = true;
+        randomRoomBtn.disabled = true;
+        shareBtn.classList.add("hidden");
+        stopShareBtn.classList.remove("hidden");
+        hostInfo.textContent = `Du sendest live im Raum «${roomId}». Dein Kollege kann jetzt zuschauen.`;
+
+        friendShareBtn.classList.add("hidden");
+        friendStopBtn.classList.remove("hidden");
+        friendStatus.classList.remove("hidden");
+        friendStatus.classList.add("live");
+
+        localStream.getVideoTracks()[0].onended = () => stopSharing();
+
+        const roomRef = doc(db, "screen_rooms", roomId);
+        await setDoc(roomRef, {
+          active: true,
+          sessionId,
+          updatedAt: serverTimestamp()
+        });
+
+        showToast("Bildschirmfreigabe aktiv");
+
+        const connQuery = query(
+          collection(db, "screen_rooms", roomId, "connections"),
+          where("sessionId", "==", sessionId)
+        );
+
+        unsubConnections = onSnapshot(connQuery, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              handleNewViewer(change.doc.ref, change.doc.data());
+            }
+          });
+        });
+      }
+
+      async function handleNewViewer(connDocRef, data) {
+        if (!localStream || !data?.offer || peerConnections.has(connDocRef.id)) return;
+
+        const pc = new RTCPeerConnection(rtcConfig);
+        peerConnections.set(connDocRef.id, pc);
+
+        const hostCandidatesCol = collection(connDocRef, "hostCandidates");
+        const viewerCandidatesCol = collection(connDocRef, "viewerCandidates");
+
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(hostCandidatesCol, event.candidate.toJSON()).catch(() => {});
+          }
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+
+        localStream.getTracks().forEach((track) => {
+          pc.addTrack(track, localStream);
+        });
+
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        await updateDoc(connDocRef, {
+          answer: { type: answer.type, sdp: answer.sdp }
+        });
+
+        const unsubIce = onSnapshot(viewerCandidatesCol, (snap) => {
+          snap.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
+            }
+          });
+        });
+        iceUnsubs.push(unsubIce);
+      }
+
+      async function stopSharing() {
+        if (unsubConnections) { unsubConnections(); unsubConnections = null; }
+        iceUnsubs.forEach((fn) => fn());
+        iceUnsubs.length = 0;
+
+        peerConnections.forEach((pc) => pc.close());
+        peerConnections.clear();
+
+        if (localStream) {
+          localStream.getTracks().forEach((t) => t.stop());
+          localStream = null;
+        }
+
+        if (activeRoomId) {
+          const roomRef = doc(db, "screen_rooms", activeRoomId);
+          await setDoc(roomRef, { active: false, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+          activeRoomId = null;
+        }
+
+        roomInput.disabled = false;
+        randomRoomBtn.disabled = false;
+        shareBtn.classList.remove("hidden");
+        stopShareBtn.classList.add("hidden");
+        hostInfo.textContent = "Übertragung wurde beendet.";
+
+        friendShareBtn.classList.remove("hidden");
+        friendStopBtn.classList.add("hidden");
+        friendStatus.classList.add("hidden");
+        friendStatus.classList.remove("live");
+        showToast("Freigabe beendet");
+      }
+
+      shareBtn.addEventListener("click", startSharing);
+      friendShareBtn.addEventListener("click", startSharing);
+      stopShareBtn.addEventListener("click", stopSharing);
+      friendStopBtn.addEventListener("click", stopSharing);
+
+      window.addEventListener("beforeunload", () => {
+        if (activeRoomId) {
+          setDoc(doc(db, "screen_rooms", activeRoomId), { active: false }, { merge: true });
+        }
+      });
+    }
+  </script>
+</body>
+</html>
