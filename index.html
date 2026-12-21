@@ -246,16 +246,13 @@
       collection, onSnapshot, query, where, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // =====================================================
-    // 1. HIER DEINE FIREBASE-KONFIGURATION EINTRAGEN
-    // =====================================================
     const firebaseConfig = {
-      apiKey: "DEIN_API_KEY",
-      authDomain: "DEIN_PROJEKT.firebaseapp.com",
-      projectId: "DEIN_PROJEKT_ID",
-      storageBucket: "DEIN_PROJEKT.appspot.com",
-      messagingSenderId: "DEINE_SENDER_ID",
-      appId: "DEINE_APP_ID"
+      apiKey: "AIzaSyCERmHw_dSZDuSq4Xd8HlVFYhTiclQZUjo",
+      authDomain: "shareit-66dbf.firebaseapp.com",
+      projectId: "shareit-66dbf",
+      storageBucket: "shareit-66dbf.firebasestorage.app",
+      messagingSenderId: "170648599617",
+      appId: "1:170648599617:web:846c193ef25b495dae5ac0"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -271,7 +268,6 @@
     const mode = params.get("mode");
     const roomParam = params.get("room");
 
-    // Helper: Raum-Name bereinigen
     const sanitizeRoom = (val) =>
       (val || "raum-1").trim().toLowerCase().replace(/[^a-z0-9-_]/g, "") || "raum-1";
 
@@ -369,11 +365,13 @@
         });
 
         const pendingIce = [];
+        let answerApplied = false;
 
         // Auf Antwort (Answer) des Gegenübers warten
         unsubConn = onSnapshot(connDocRef, async (snap) => {
           const data = snap.data();
-          if (pc && !pc.currentRemoteDescription && data?.answer) {
+          if (pc && !answerApplied && data?.answer) {
+            answerApplied = true;
             await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
             while (pendingIce.length > 0) {
               await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
@@ -396,7 +394,7 @@
         });
       }
 
-      // Raum-Status beobachten (verbindet automatisch, sobald Gegenüber teilt)
+      // Raum-Status beobachten
       const roomRef = doc(db, "screen_rooms", roomId);
       onSnapshot(roomRef, (snap) => {
         const data = snap.data();
@@ -436,7 +434,6 @@
       const peerConnections = new Map();
       const iceUnsubs = [];
 
-      // Raum-Status live überwachen
       function watchRoom(roomId) {
         if (unsubRoomStatus) unsubRoomStatus();
         const roomRef = doc(db, "screen_rooms", roomId);
@@ -450,7 +447,7 @@
             roomStatusText.textContent = `Raum «${roomId}» ist aktuell offline`;
           }
         }, () => {
-          roomStatusText.textContent = "Firebase-Verbindung fehlgeschlagen (Config/Regeln prüfen)";
+          roomStatusText.textContent = "Firebase-Verbindung fehlgeschlagen (Firestore & Regeln prüfen)";
         });
       }
 
@@ -461,11 +458,14 @@
       openViewerBtn.addEventListener("click", () => {
         const roomId = sanitizeRoom(roomInput.value);
         const url = `${window.location.origin}${window.location.pathname}?mode=viewer&room=${encodeURIComponent(roomId)}`;
-        window.open(
+        const popup = window.open(
           url,
           `DesktopViewer_${roomId}`,
           "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes"
         );
+        if (!popup) {
+          alert("Bitte Popups für diese Seite erlauben, damit sich das Zuschauer-Fenster öffnen kann.");
+        }
       });
 
       // KNOPF: Eigenen Bildschirm teilen (für das Gegenüber)
@@ -477,19 +477,17 @@
             audio: true
           });
         } catch (err) {
-          return; // Abgebrochen durch Benutzer
+          return;
         }
 
         activeRoomId = roomId;
         const sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-        // UI aktualisieren
         roomInput.disabled = true;
         shareBtn.classList.add("hidden");
         stopShareBtn.classList.remove("hidden");
         hostInfo.textContent = `Du teilst gerade deinen Bildschirm im Raum «${roomId}». Das Gegenüber kann jetzt zusehen.`;
 
-        // Wenn der Benutzer über die Browser-Leiste auf «Freigabe beenden» klickt
         localStream.getVideoTracks()[0].onended = () => stopSharing();
 
         const roomRef = doc(db, "screen_rooms", roomId);
@@ -499,7 +497,6 @@
           updatedAt: serverTimestamp()
         });
 
-        // Auf eingehende Zuschauer-Verbindungen warten
         const connQuery = query(
           collection(db, "screen_rooms", roomId, "connections"),
           where("sessionId", "==", sessionId)
@@ -531,7 +528,6 @@
 
         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
 
-        // Bildschirm-Tracks an den Zuschauer senden
         localStream.getTracks().forEach((track) => {
           pc.addTrack(track, localStream);
         });
@@ -543,7 +539,6 @@
           answer: { type: answer.type, sdp: answer.sdp }
         });
 
-        // ICE-Kandidaten des Zuschauers einlesen
         const unsubIce = onSnapshot(viewerCandidatesCol, (snap) => {
           snap.docChanges().forEach((change) => {
             if (change.type === "added") {
